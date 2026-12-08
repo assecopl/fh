@@ -33,6 +33,10 @@ class Tab extends HTMLFormComponent {
         link.classList.add('nav-link');
         link.innerHTML = this.fhml.resolveValueTextOrEmpty(this.componentObj.label);
         link.dataset.tabId = this.id;
+        // Bootstrap wybiera cel zakładki najpierw z data-target, a dopiero potem z href.
+        // data-target nie jest atrybutem URI, więc przepisanie href przez proxy (np. F5 ASM CSRT
+        // dodające '?csrt=…' przed fragmentem) nie psuje przełączania zakładek.
+        link.setAttribute("data-target", '#' + this.id);
         link.setAttribute("data-toggle", "tab");
         link.setAttribute("role", "tab");
 
@@ -105,6 +109,11 @@ class Tab extends HTMLFormComponent {
 
                 this.isRendered = true;
             }.bind(this));
+        }
+        // Upewnij się, że cel zakładki nie zależy od href (patrz create()).
+        let link = this.navElement.querySelector('a');
+        if (link != null && (link.getAttribute('data-target') || '') === '') {
+            link.setAttribute('data-target', '#' + this.id);
         }
         $(this.navElement).find('a').tab('show');
     };
