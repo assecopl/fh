@@ -38,3 +38,4 @@ yarn-error.log*
 **/.settings
 **/webpack_size.txt
 **/webpack_stats.json
+/.opencode/
