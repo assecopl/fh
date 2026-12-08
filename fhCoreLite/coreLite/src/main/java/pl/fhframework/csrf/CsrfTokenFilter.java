@@ -1,5 +1,6 @@
 package pl.fhframework.csrf;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -17,6 +18,9 @@ import javax.servlet.http.HttpServletResponse;
 @Component
 public class CsrfTokenFilter extends OncePerRequestFilter {
 
+    @Value("${fh.web.cookie.secure:true}")
+    private boolean secureCookie;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         CsrfToken csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
@@ -29,7 +33,8 @@ public class CsrfTokenFilter extends OncePerRequestFilter {
             if (cookie == null || token != null && !token.equals(cookie.getValue())) {
                 cookie = new Cookie(CommonHttpHeaders.CSRF, token);
                 cookie.setPath("/");
-
+                // Wzorzec double-submit: ciasteczko musi być czytelne dla JS, więc bez HttpOnly.
+                cookie.setSecure(secureCookie);
                 response.addCookie(cookie);
             }
         }

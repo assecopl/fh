@@ -16,7 +16,13 @@ class LanguageChangeEvent extends BaseEvent {
         let head = $('html');
         head.attr('lang', data.code);
 
-        Cookies.set('USERLANG', data.code);
+        // js-cookie 2.x nie zna opcji sameSite, ale zapisuje nieznane atrybuty dosłownie,
+        // więc trafiają one do ciasteczka jako poprawne (case-insensitive) atrybuty.
+        Cookies.set('USERLANG', data.code, {
+            path: '/',
+            secure: location.protocol === 'https:',
+            sameSite: 'Lax'
+        } as any);
         this.i18n.selectLanguage(data.code);
     }
 }

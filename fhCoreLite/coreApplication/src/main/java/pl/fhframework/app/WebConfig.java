@@ -20,6 +20,9 @@ public class WebConfig extends DelegatingWebMvcConfiguration {
     @Value("${fhframework.language.default:pl}")
     private String defaultLang;
 
+    @Value("${fh.web.cookie.secure:true}")
+    private boolean secureCookie;
+
     @Bean
     @Override
     @Primary
@@ -27,6 +30,7 @@ public class WebConfig extends DelegatingWebMvcConfiguration {
         log.info("************* Start cookie locale resolver...");
         CookieLocaleResolver resolver = new CookieLocaleResolver();
         resolver.setCookieName("USERLANG");
+        resolver.setCookieSecure(secureCookie);
         resolver.setDefaultLocale(Locale.forLanguageTag(defaultLang));
         return resolver;
     }
