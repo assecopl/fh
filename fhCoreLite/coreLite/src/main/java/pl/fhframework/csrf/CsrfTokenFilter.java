@@ -33,7 +33,7 @@ public class CsrfTokenFilter extends OncePerRequestFilter {
             if (cookie == null || token != null && !token.equals(cookie.getValue())) {
                 cookie = new Cookie(CommonHttpHeaders.CSRF, token);
                 cookie.setPath("/");
-                // Wzorzec double-submit: ciasteczko musi być czytelne dla JS, więc bez HttpOnly.
+                // Double-submit pattern: the cookie must stay readable for JavaScript, so no HttpOnly.
                 cookie.setSecure(secureCookie);
                 response.addCookie(cookie);
             }

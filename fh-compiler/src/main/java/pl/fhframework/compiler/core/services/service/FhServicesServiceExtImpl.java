@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import pl.fhframework.compiler.core.dynamic.DynamicClassRepository;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.compiler.core.generator.BindingParser;
 import pl.fhframework.compiler.core.generator.FhServicesTypeProvider;
 import pl.fhframework.compiler.core.generator.MethodDescriptor;
@@ -200,7 +201,7 @@ public class FhServicesServiceExtImpl extends FhServicesServiceImpl implements I
             SnapshotsModelAspect.turnOff();
             JAXBContext jaxbContext = JAXBContext.newInstance(JAXB_CONTENT_CLASSES);
             Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-            final Service service = (Service) jaxbUnmarshaller.unmarshal(url);
+            final Service service = (Service) jaxbUnmarshaller.unmarshal(XmlSecurity.source(url));
 
             return service;
         } catch (JAXBException e) {

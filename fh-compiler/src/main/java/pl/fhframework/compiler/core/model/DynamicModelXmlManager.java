@@ -2,6 +2,7 @@ package pl.fhframework.compiler.core.model;
 
 import org.springframework.stereotype.Service;
 import pl.fhframework.compiler.core.model.meta.ClassTag;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.aspects.snapshots.SnapshotsModelAspect;
 import pl.fhframework.core.logging.FhLogger;
 
@@ -27,7 +28,7 @@ public class DynamicModelXmlManager {
                 fullClassPath += DmoExtension.MODEL_FILENAME_EXTENSION;
             }
 
-            classTag = (ClassTag) jaxbUnmarshaller.unmarshal(new File(fullClassPath));
+            classTag = (ClassTag) jaxbUnmarshaller.unmarshal(XmlSecurity.source(new File(fullClassPath)));
         } catch (JAXBException e) {
             FhLogger.error(e);
         } finally {

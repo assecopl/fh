@@ -36,6 +36,14 @@ public class LightXMLHelper {
     private void initalize() {
         try {
             factory = SAXParserFactory.newInstance();
+            // OWASP XXE prevention - XML documents are input data, DTDs and external entities
+            // are not needed.
+            factory.setFeature("http://javax.xml.XMLConstants/feature/secure-processing", true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setXIncludeAware(false);
             factory.setNamespaceAware(namespaceAware);
             if (namespaceAware) {
                 factory.setFeature("http://xml.org/sax/features/namespaces", true);

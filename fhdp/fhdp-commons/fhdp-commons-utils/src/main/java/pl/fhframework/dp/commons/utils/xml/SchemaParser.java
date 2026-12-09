@@ -75,6 +75,9 @@ public class SchemaParser {
     static public final Schema compileSchema(StreamSource ss[]) throws SAXException {
             SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
             factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            // OWASP XXE prevention - imported schemas are resolved locally by the resolver.
+            factory.setProperty(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setProperty(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             return factory.newSchema(ss);
     }
 
@@ -83,6 +86,9 @@ public class SchemaParser {
 
         try {
             Validator v = schema.newValidator();
+            // OWASP XXE prevention - the validated document must not fetch an external DTD.
+            v.setProperty(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            v.setProperty(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             v.setErrorHandler(parserErrorHandler);
             v.validate(new StreamSource(xmlStream));
         } catch (Exception e) {

@@ -16,8 +16,8 @@ class LanguageChangeEvent extends BaseEvent {
         let head = $('html');
         head.attr('lang', data.code);
 
-        // js-cookie 2.x nie zna opcji sameSite, ale zapisuje nieznane atrybuty dosłownie,
-        // więc trafiają one do ciasteczka jako poprawne (case-insensitive) atrybuty.
+        // js-cookie 2.x has no sameSite option, but it writes unknown attributes verbatim,
+        // so they end up in the cookie as valid (case-insensitive) attributes.
         Cookies.set('USERLANG', data.code, {
             path: '/',
             secure: location.protocol === 'https:',

@@ -67,6 +67,8 @@ public class SchemaValidatorHelper {
         ValidationResult result;
         XsdErrorHandler errorHandler = new XsdErrorHandler(validationMessageFactory);
         SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+        // OWASP XXE prevention - the validated message is untrusted input.
+        secureSchemaFactory(factory);
         factory.setResourceResolver(lsResourceResolver);
         factory.setErrorHandler(errorHandler);
         Schema schema = null;
@@ -102,6 +104,7 @@ public class SchemaValidatorHelper {
 
     public ValidationResult validate(byte[] content, Schema schema) throws Exception {
         SAXParserFactory parserFactory = SAXParserFactory.newInstance(SAX_PARSER_FACTORY_CLASS, null);
+        secureSaxParser(parserFactory);
         parserFactory.setNamespaceAware(true);
         parserFactory.setSchema(schema);
 
@@ -114,6 +117,7 @@ public class SchemaValidatorHelper {
     private ValidationResult validate(String namespace, byte[] content, Schema schema) {
 
         SAXParserFactory parserFactory = SAXParserFactory.newInstance(SAX_PARSER_FACTORY_CLASS, null);
+        secureSaxParser(parserFactory);
         parserFactory.setNamespaceAware(true);
         parserFactory.setSchema(schema);
 
@@ -144,6 +148,7 @@ public class SchemaValidatorHelper {
         InputStream xmlScheme_xsd = this.getClass().getResourceAsStream("/schema/XMLSchema.xsd");
 
         SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI, SAX_PARSER_FACTORY, null);
+        secureSchemaFactory(factory);
         factory.setResourceResolver(prepareXsdResolver());
         try {
             Schema schema = factory.newSchema(new StreamSource[]{new StreamSource(xmlScheme_xsd)});
@@ -158,6 +163,7 @@ public class SchemaValidatorHelper {
 
     public Schema buildSchema(StreamSource[] xsdStreamSource) throws Exception {
         SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI, SAX_PARSER_FACTORY, null);
+        secureSchemaFactory(factory);
         factory.setFeature(Constants.XERCES_FEATURE_PREFIX + Constants.NAMESPACE_GROWTH_FEATURE, true);
         factory.setResourceResolver(prepareXsdResolver());
         return factory.newSchema(xsdStreamSource);
@@ -165,6 +171,33 @@ public class SchemaValidatorHelper {
 
     private LSResourceResolver prepareXsdResolver() {
         return xsdResolverFactory.newInstance();
+    }
+
+    /**
+     * OWASP XXE prevention - the validated document must not declare a DTD or external entities.
+     */
+    /**
+     * OWASP XXE prevention - the schema parser must not fetch external resources.
+     */
+    private void secureSchemaFactory(SchemaFactory factory) {
+        try {
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        } catch (SAXException e) {
+            throw new IllegalStateException("Cannot configure XXE-safe schema factory", e);
+        }
+    }
+
+    private void secureSaxParser(SAXParserFactory parserFactory) {
+        try {
+            parserFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            parserFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            parserFactory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            parserFactory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            parserFactory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            parserFactory.setXIncludeAware(false);
+        } catch (SAXException | ParserConfigurationException e) {
+            throw new IllegalStateException("Cannot configure XXE-safe SAX parser", e);
+        }
     }
 
 }

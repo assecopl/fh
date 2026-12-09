@@ -3,6 +3,7 @@ package pl.fhframework.tools.loading;
 import pl.fhframework.core.FhException;
 import pl.fhframework.core.io.FhResource;
 import pl.fhframework.core.logging.FhLogger;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.XmlAttributeReader;
 
 import javax.xml.stream.XMLInputFactory;
@@ -98,7 +99,7 @@ public abstract class XMLReader<READ_OBJECT_TYPE, ROOT_TYPE extends READ_OBJECT_
     }
 
     private XMLStreamReader buildReader(InputStream input) throws XMLStreamException {
-        XMLInputFactory factory = XMLInputFactory.newInstance();
+        XMLInputFactory factory = XmlSecurity.xmlInputFactory();
         return factory.createXMLStreamReader(input);
     }
 

@@ -12,6 +12,7 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Service;
 import org.xml.sax.SAXParseException;
 import pl.fhframework.compiler.core.generator.*;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.compiler.core.i18n.MessagesTypeProvider;
 import pl.fhframework.compiler.core.model.DynamicModelManager;
 import pl.fhframework.compiler.core.model.generator.DynamicModelClassJavaGenerator;
@@ -638,7 +639,7 @@ public class RulesServiceExtImpl extends RulesServiceImpl implements RulesServic
     }
 
     private void validateWithXsd(String ruleXml, IValidationResults validationResults) {
-        SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+        SchemaFactory schemaFactory = XmlSecurity.schemaFactory();
         try {
             Schema schema = schemaFactory.newSchema(ruleXsd.getURL());
             schema.newValidator().validate(new StreamSource(new StringReader(ruleXml)));

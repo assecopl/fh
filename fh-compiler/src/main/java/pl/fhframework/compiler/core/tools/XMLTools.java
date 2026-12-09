@@ -2,6 +2,7 @@ package pl.fhframework.compiler.core.tools;
 
 import pl.fhframework.core.FhException;
 import pl.fhframework.core.logging.FhLogger;
+import pl.fhframework.core.xml.XmlSecurity;
 
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
@@ -16,7 +17,7 @@ import java.nio.file.Path;
 public class XMLTools {
     public static XMLStreamReader createXMLReader(Path xmlFilePath) {
         try {
-            XMLInputFactory factory = XMLInputFactory.newInstance();
+            XMLInputFactory factory = XmlSecurity.xmlInputFactory();
             return factory.createXMLStreamReader(new FileInputStream(xmlFilePath.toFile()));
         } catch (FileNotFoundException exc) {
             FhLogger.error("File not found '{}'", xmlFilePath.toAbsolutePath());

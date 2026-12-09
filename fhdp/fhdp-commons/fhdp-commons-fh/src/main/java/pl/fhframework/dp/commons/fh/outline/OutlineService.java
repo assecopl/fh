@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import pl.fhframework.core.i18n.MessageService;
 import pl.fhframework.core.services.FhService;
+import pl.fhframework.core.xml.XmlSecurity;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
@@ -37,7 +38,7 @@ public class OutlineService {
         Unmarshaller unmarshaller = jc.createUnmarshaller();
         String fileName = ("/outlines/" + docType + "_OUTLINE.xml");
         InputStream is = OutlineService.class.getResourceAsStream(fileName);
-        Outline ret = (Outline) unmarshaller.unmarshal(is);
+        Outline ret = (Outline) unmarshaller.unmarshal(XmlSecurity.source(is));
         if(ret.getElement() != null) {
             return ret.getElement().get(0).getElement();
         } else {

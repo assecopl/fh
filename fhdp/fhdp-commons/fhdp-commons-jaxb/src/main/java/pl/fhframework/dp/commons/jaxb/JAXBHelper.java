@@ -2,11 +2,16 @@ package pl.fhframework.dp.commons.jaxb;
 
 import org.slf4j.Logger;
 import org.w3c.dom.Node;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.Marshaller;
+import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.Source;
+import javax.xml.transform.sax.SAXSource;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.Reader;
@@ -44,6 +49,19 @@ public class JAXBHelper {
             return context;
         }
         return context;
+    }
+
+    /**
+     * The JAXB unmarshaller does not configure the parser it uses, so the input is passed
+     * through a SAXSource with an XXE-safe reader.
+     */
+    private static SAXSource secureSource(InputSource inputSource) {
+        try {
+            XMLReader xmlReader = XXETools.getXXESafeSAXParserFactoryAllowInternalDtd().newSAXParser().getXMLReader();
+            return new SAXSource(xmlReader, inputSource);
+        } catch (ParserConfigurationException | SAXException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     public static byte[] marshal(Class clazz, Object object) {
@@ -108,7 +126,7 @@ public class JAXBHelper {
 
     public static <T> T unmarshal(Class<T> clazz, byte[] data) {
         try {
-            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(new ByteArrayInputStream(data));
+            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(secureSource(new InputSource(new ByteArrayInputStream(data))));
         } catch (JAXBException e) {
             throw new RuntimeException(e);
         }
@@ -124,7 +142,7 @@ public class JAXBHelper {
 
     public static Object unmarshal(String classPath, byte[] data ) {
         try {
-            return  getContextInstance(classPath).createUnmarshaller().unmarshal(new ByteArrayInputStream(data));
+            return  getContextInstance(classPath).createUnmarshaller().unmarshal(secureSource(new InputSource(new ByteArrayInputStream(data))));
         } catch (JAXBException e) {
             throw new RuntimeException(e);
         }
@@ -132,7 +150,7 @@ public class JAXBHelper {
 
 //    public static <T> T unmarshal(Class<T> clazz, StringReader reader) {
 //        try {
-//            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(reader);
+//            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(secureSource(new InputSource(reader)));
 //        } catch (JAXBException e) {
 //            throw new RuntimeException(e);
 //        }
@@ -140,7 +158,7 @@ public class JAXBHelper {
 
     public static  <T> T unmarshal(Class<T> clazz, Reader reader) {
         try {
-            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(reader);
+            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(secureSource(new InputSource(reader)));
         } catch (JAXBException e) {
             throw new RuntimeException(e);
         }
@@ -156,7 +174,7 @@ public class JAXBHelper {
 
     public static <T> T  unmarshal(Class<T> clazz, ByteArrayInputStream inputStream) {
         try {
-            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(inputStream);
+            return (T) getContextInstance(clazz).createUnmarshaller().unmarshal(secureSource(new InputSource(inputStream)));
         } catch (JAXBException e) {
             throw new RuntimeException(e);
         }

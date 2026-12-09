@@ -3,6 +3,7 @@ package pl.fhframework.compiler.core.uc.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import pl.fhframework.compiler.core.dynamic.*;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.compiler.core.dynamic.dependency.DynamicClassResolver;
 import pl.fhframework.compiler.core.dynamic.utils.ModelUtils;
 import pl.fhframework.compiler.core.generator.*;
@@ -796,7 +797,7 @@ public class UseCaseServiceImpl implements UseCaseService {
             SnapshotsModelAspect.turnOff();
             JAXBContext jaxbContext = JAXBContext.newInstance(UseCaseServiceImpl.JAXB_CONTENT_CLASSES);
             Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-            final UseCase useCase = (UseCase) jaxbUnmarshaller.unmarshal(getFile(path));
+            final UseCase useCase = (UseCase) jaxbUnmarshaller.unmarshal(XmlSecurity.source(getFile(path)));
             useCase.postLoad();
             return useCase;
         } catch (JAXBException e) {
@@ -811,7 +812,7 @@ public class UseCaseServiceImpl implements UseCaseService {
             SnapshotsModelAspect.turnOff();
             JAXBContext jaxbContext = JAXBContext.newInstance(UseCaseServiceImpl.JAXB_CONTENT_CLASSES);
             Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-            final UseCase useCase = (UseCase) jaxbUnmarshaller.unmarshal(getFile(useCaseReference.getPath()));
+            final UseCase useCase = (UseCase) jaxbUnmarshaller.unmarshal(XmlSecurity.source(getFile(useCaseReference.getPath())));
             useCase.postLoad();
             useCase.setUseCaseReference(useCaseReference);
             return useCase;

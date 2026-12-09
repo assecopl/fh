@@ -3,6 +3,7 @@ package pl.fhframework.core.security.permission.standalone.repository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import pl.fhframework.core.logging.FhLogger;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.core.security.model.IPermission;
 import pl.fhframework.core.security.permission.standalone.model.Permission;
 import pl.fhframework.core.security.permission.standalone.model.PermissionRegistry;
@@ -83,7 +84,7 @@ public class StandalonePermissionRepository implements PermissionRepository {
         try {
             JAXBContext jaxbContext = JAXBContext.newInstance(PermissionRegistry.class);
             Unmarshaller unmarshaller = jaxbContext.createUnmarshaller();
-            return (PermissionRegistry) unmarshaller.unmarshal(file);
+            return (PermissionRegistry) unmarshaller.unmarshal(XmlSecurity.source(file));
         } catch(JAXBException e) {
             throw new RuntimeException("Error during reading permissions XML file");
         }

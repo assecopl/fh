@@ -1,6 +1,7 @@
 package pl.fhframework.trees;
 
 import pl.fhframework.core.FhFormException;
+import pl.fhframework.core.xml.XmlSecurity;
 import pl.fhframework.core.util.StringUtils;
 import pl.fhframework.tools.loading.XmlUtils;
 
@@ -109,7 +110,7 @@ public class TreeElementXmlUtil {
         Source xmlInput = new StreamSource(new StringReader(input));
         StringWriter stringWriter = new StringWriter();
         StreamResult xmlOutput = new StreamResult(stringWriter);
-        TransformerFactory transformerFactory = TransformerFactory.newInstance();
+        TransformerFactory transformerFactory = XmlSecurity.transformerFactory();
         Transformer transformer;
         try {
             transformer = transformerFactory.newTransformer();

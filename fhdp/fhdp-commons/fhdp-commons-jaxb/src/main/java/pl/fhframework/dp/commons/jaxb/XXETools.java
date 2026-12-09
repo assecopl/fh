@@ -71,6 +71,40 @@ public class XXETools {
 		return spf;
 	}
 
+	/**
+	 * Variant for application documents that declare entities in the internal DTD subset
+	 * (e.g. FHDP outlines). The DTD is processed, but external entities and external DTDs
+	 * are blocked.
+	 */
+	public static SAXParserFactory getXXESafeSAXParserFactoryAllowInternalDtd() {
+		SAXParserFactory spf = SAXParserFactory.newInstance();
+
+		try {
+			spf.setFeature(LOAD_EXTERNAL_DTD_FEATURE, false);
+		} catch (SAXNotRecognizedException | SAXNotSupportedException | ParserConfigurationException e) {
+			logger.error("Error in static SAXParserFactory setFeature " + LOAD_EXTERNAL_DTD_FEATURE + ": " + e.getMessage());
+		}
+		try {
+			spf.setFeature(EXTERNAL_GENERAL_ENTITIES_FEATURE, false);
+		} catch (SAXNotRecognizedException | SAXNotSupportedException | ParserConfigurationException e) {
+			logger.error("Error in static SAXParserFactory setFeature " + EXTERNAL_GENERAL_ENTITIES_FEATURE + ": " + e.getMessage());
+		}
+		try {
+			spf.setFeature(EXTERNAL_PARAMETER_ENTITIES_FEATURE, false);
+		} catch (SAXNotRecognizedException | SAXNotSupportedException | ParserConfigurationException e) {
+			logger.error("Error in static SAXParserFactory setFeature " + EXTERNAL_PARAMETER_ENTITIES_FEATURE + ": " + e.getMessage());
+		}
+		try {
+			spf.setFeature(FEATURE_SECURE_PROCESSING, true);
+		} catch (SAXNotRecognizedException | SAXNotSupportedException | ParserConfigurationException e) {
+			logger.error("Error in static SAXParserFactory setFeature " + FEATURE_SECURE_PROCESSING + ": " + e.getMessage());
+		}
+
+		spf.setXIncludeAware(false);
+
+		return spf;
+	}
+
 //	public static SAXReader getXXESafeSAXReaderFactory() {
 //
 //		SAXReader reader = new SAXReader();
@@ -115,6 +149,17 @@ public class XXETools {
 		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 
 		dbf.setExpandEntityReferences(false);
+
+		try {
+			dbf.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+		} catch (IllegalArgumentException e) {
+			logger.error("Error DocumentBuilderFactory setAttribute " + XMLConstants.ACCESS_EXTERNAL_DTD + ": " + e.getMessage());
+		}
+		try {
+			dbf.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+		} catch (IllegalArgumentException e) {
+			logger.error("Error DocumentBuilderFactory setAttribute " + XMLConstants.ACCESS_EXTERNAL_SCHEMA + ": " + e.getMessage());
+		}
 
 		try {
 			dbf.setFeature(XINCLUDE_FEATURE, false);
