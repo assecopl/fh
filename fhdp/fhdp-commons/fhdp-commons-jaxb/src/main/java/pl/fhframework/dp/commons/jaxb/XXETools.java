@@ -37,6 +37,7 @@ public class XXETools {
 
 	public static SAXParserFactory getXXESafeSAXParserFactory() {
 		SAXParserFactory spf = SAXParserFactory.newInstance();
+		spf.setNamespaceAware(true);
 
 		//brak odpowiednika dla SaxParserFactory? : DocumentBuilderFactory dbf.setExpandEntityReferences(false);
 
@@ -78,6 +79,7 @@ public class XXETools {
 	 */
 	public static SAXParserFactory getXXESafeSAXParserFactoryAllowInternalDtd() {
 		SAXParserFactory spf = SAXParserFactory.newInstance();
+		spf.setNamespaceAware(true);
 
 		try {
 			spf.setFeature(LOAD_EXTERNAL_DTD_FEATURE, false);
@@ -147,6 +149,7 @@ public class XXETools {
 
 	public static DocumentBuilderFactory getXXESafeDocumentBuilderFactory() {
 		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+		dbf.setNamespaceAware(true);
 
 		dbf.setExpandEntityReferences(false);
 
