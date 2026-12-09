@@ -73,7 +73,7 @@ class Tab extends HTMLFormComponent {
     };
 
     /**
-     * Propagacja zdarzenia kliknięcia na span z FHML do <a>
+     * Propagates a click event from an FHML span to the <a> element.
      */
     onLinkSpanClickEvent() {
         this.link.click();
