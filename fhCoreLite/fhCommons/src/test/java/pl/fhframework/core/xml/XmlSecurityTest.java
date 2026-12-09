@@ -2,6 +2,8 @@ package pl.fhframework.core.xml;
 
 import org.junit.Test;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.helpers.DefaultHandler;
@@ -23,6 +25,8 @@ import java.nio.file.Path;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 /**
  * Tests for XXE protection (OWASP "XML External Entity Prevention" cheat sheet).
@@ -147,6 +151,77 @@ public class XmlSecurityTest {
     }
 
     @Test
+    public void documentBuilderFactoryKeepsNamespaces() throws Exception {
+        Document document = XmlSecurity.documentBuilderFactory().newDocumentBuilder().parse(
+                new ByteArrayInputStream(namespacedDocument().getBytes(StandardCharsets.UTF_8)));
+
+        assertEquals(1, document.getElementsByTagNameNS("urn:test", "Child").getLength());
+        assertEquals("urn:test", document.getDocumentElement().getNamespaceURI());
+        assertEquals("Root", document.getDocumentElement().getLocalName());
+    }
+
+    @Test
+    public void documentBuilderFactoryAllowInternalDtdKeepsNamespaces() throws Exception {
+        Document document = XmlSecurity.documentBuilderFactoryAllowInternalDtd().newDocumentBuilder().parse(
+                new ByteArrayInputStream(namespacedDocument().getBytes(StandardCharsets.UTF_8)));
+
+        assertEquals(1, document.getElementsByTagNameNS("urn:test", "Child").getLength());
+    }
+
+    @Test
+    public void saxSourceKeepsNamespaces() throws Exception {
+        final StringBuilder seen = new StringBuilder();
+        SAXSource source = XmlSecurity.source(
+                new ByteArrayInputStream(namespacedDocument().getBytes(StandardCharsets.UTF_8)));
+        source.getXMLReader().setContentHandler(new DefaultHandler() {
+            @Override
+            public void startElement(String uri, String localName, String qName, Attributes attributes) {
+                seen.append('[').append(uri).append('|').append(localName).append(']');
+            }
+        });
+        source.getXMLReader().parse(source.getInputSource());
+
+        assertTrue("Namespaces not resolved, got: " + seen, seen.toString().contains("[" + "urn:test|Root]"));
+        assertTrue("Namespaces not resolved, got: " + seen, seen.toString().contains("[" + "urn:test|Child]"));
+        assertFalse("Prefix leaked into local name: " + seen, seen.toString().contains("ns2:"));
+    }
+
+    @Test
+    public void documentBuilderFactoryReadsNamespacedValues() throws Exception {
+        Document document = XmlSecurity.documentBuilderFactory().newDocumentBuilder().parse(
+                new ByteArrayInputStream(namespacedDocumentWithAttributes().getBytes(StandardCharsets.UTF_8)));
+
+        Node child = document.getElementsByTagNameNS("urn:test", "Child").item(0);
+        assertNotNull(child);
+        assertEquals("value", child.getTextContent());
+
+        Element childElement = (Element) child;
+        assertEquals("42", childElement.getAttributeNS("urn:test", "id"));
+        assertEquals("sample", childElement.getAttributeNS("urn:meta", "kind"));
+    }
+
+    @Test
+    public void saxParserReadsNamespacedValues() throws Exception {
+        final StringBuilder seen = new StringBuilder();
+        XmlSecurity.saxParserFactoryAllowInternalDtd().newSAXParser().parse(
+                new InputSource(new ByteArrayInputStream(namespacedDocumentWithAttributes().getBytes(StandardCharsets.UTF_8))),
+                new DefaultHandler() {
+                    @Override
+                    public void startElement(String uri, String localName, String qName, Attributes attributes) {
+                        if ("Child".equals(localName)) {
+                            seen.append(attributes.getValue("urn:test", "id"))
+                                    .append('#')
+                                    .append(attributes.getValue("urn:meta", "kind"))
+                                    .append('#')
+                                    .append(uri);
+                        }
+                    }
+                });
+
+        assertEquals("42#sample#urn:test", seen.toString());
+    }
+
+    @Test
     public void saxParserDoesNotExpandEntityBomb() {
         StringBuilder collected = new StringBuilder();
         boolean parsed;
@@ -193,6 +268,24 @@ public class XmlSecurityTest {
             // refusing to process the document is the expected behaviour
         }
         assertNoLeak(writer.toString());
+    }
+
+    /**
+     * Document with a namespace prefix - the shape JAXB and getElementsByTagNameNS rely on.
+     */
+    private String namespacedDocument() {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<ns2:Root xmlns:ns2=\"urn:test\"><ns2:Child>value</ns2:Child></ns2:Root>";
+    }
+
+    /**
+     * Namespaced document with namespaced attributes - used to verify that values are read correctly.
+     */
+    private String namespacedDocumentWithAttributes() {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<ns2:Root xmlns:ns2=\"urn:test\" xmlns:meta=\"urn:meta\">"
+                + "<ns2:Child ns2:id=\"42\" meta:kind=\"sample\">value</ns2:Child>"
+                + "</ns2:Root>";
     }
 
     /**

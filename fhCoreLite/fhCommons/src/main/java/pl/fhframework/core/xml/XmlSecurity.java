@@ -48,6 +48,7 @@ public final class XmlSecurity {
     public static DocumentBuilderFactory documentBuilderFactory() {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature(DISALLOW_DOCTYPE_DECL, true);
             factory.setFeature(EXTERNAL_GENERAL_ENTITIES, false);
@@ -70,6 +71,7 @@ public final class XmlSecurity {
     public static SAXParserFactory saxParserFactory() {
         try {
             SAXParserFactory factory = SAXParserFactory.newInstance();
+            factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature(DISALLOW_DOCTYPE_DECL, true);
             factory.setFeature(EXTERNAL_GENERAL_ENTITIES, false);
@@ -89,6 +91,7 @@ public final class XmlSecurity {
     public static DocumentBuilderFactory documentBuilderFactoryAllowInternalDtd() {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature(EXTERNAL_GENERAL_ENTITIES, false);
             factory.setFeature(EXTERNAL_PARAMETER_ENTITIES, false);
@@ -111,6 +114,7 @@ public final class XmlSecurity {
     public static SAXParserFactory saxParserFactoryAllowInternalDtd() {
         try {
             SAXParserFactory factory = SAXParserFactory.newInstance();
+            factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
             factory.setFeature(EXTERNAL_GENERAL_ENTITIES, false);
             factory.setFeature(EXTERNAL_PARAMETER_ENTITIES, false);
