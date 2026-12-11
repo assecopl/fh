@@ -31,11 +31,14 @@
         </dependencies>
     </dependencyManagement>
     <dependencies>
+        <!-- Documentation subsystem (105 sample forms) is not needed by the demo;
+             keeping it out of the classpath shortens startup significantly.
         <dependency>
             <groupId>pl.fhframework</groupId>
             <artifactId>fh-docs</artifactId>
             <version>${fh.version}</version>
         </dependency>
+        -->
         <dependency>
             <groupId>pl.fhframework.dp</groupId>
             <artifactId>fhdp-commons-fh-lite</artifactId>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Demo copy of the FH logging configuration. It must be named logback.xml: it is the first
+         file with this name on the demo classpath, so it wins over the one shipped in fhLogback. -->
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+
+    <appender name="SIFT" class="ch.qos.logback.classic.sift.SiftingAppender">
+        <discriminator class="pl.fhframework.core.logging.UserSessionBasedDiscriminator">
+            <nonUserFileName>fh-server.log</nonUserFileName>
+            <userFileName>users/$user$_$creationTimestamp$_$sessionId$.log</userFileName>
+        </discriminator>
+        <sift>
+            <appender name="FILE-${logFileName}" class="pl.fhframework.core.logging.FlushableRollingFileAppender">
+                <file>./log/${logFileName}</file>
+                <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                    <fileNamePattern>./log/${logFileName}.%d{yyyy-MM-dd}</fileNamePattern>
+                </rollingPolicy>
+
+                <encoder>
+                    <pattern>%d [%thread] %-5level %logger{35} - %msg%n</pattern>
+                </encoder>
+            </appender>
+        </sift>
+    </appender>
+
+    <!-- INFO instead of the framework default ERROR, so application level messages are visible -->
+    <logger name="pl.fhframework" level="INFO" />
+    <logger name="com.atomikos" level="ERROR" />
+
+    <root level="INFO">
+        <appender-ref ref="SIFT" />
+        <appender-ref ref="CONSOLE" /> <!-- defined in included base.xml -->
+    </root>
+</configuration>
