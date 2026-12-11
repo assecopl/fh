@@ -15,6 +15,8 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import pl.fhframework.ISystemUseCase;
+import pl.fhframework.core.FhUseCaseNotAllowedException;
+import pl.fhframework.core.security.SecurityEventLogger;
 import pl.fhframework.ReflectionUtils;
 import pl.fhframework.SessionManager;
 import pl.fhframework.UserSession;
@@ -150,6 +152,14 @@ public class UseCaseContainer implements Serializable {
 
     @Value("${fh.extendedInfoWhenEventCannotBeProcessed:" + SHOW_NORMAL_INFO + "}")
     private String infoLevelWhenEventCannotBeProcessed;
+
+    /**
+     * When true, events from components that are not EDIT are rejected: HIDDEN and DEFECTED accept
+     * nothing, VIEW keeps non-modification events (e.g. onClick on a read-only label). Disabled by
+     * default to stay backward compatible.
+     */
+    @Value("${fh.actions.enforceAvailability:false}")
+    private boolean enforceAvailability;
 
     @Getter
     private final FormsContainer formsContainer = new FormsContainer();
@@ -787,9 +797,16 @@ public class UseCaseContainer implements Serializable {
             IEventSource sourceFormComponent = form.getEventSource(eventData.getEventSourceId());
             if (sourceFormComponent != null) {
                 AccessibilityEnum availability = ((pl.fhframework.model.forms.Component) sourceFormComponent).getAvailability();
-                boolean result = AccessibilityEnum.EDIT == availability || !sourceFormComponent.isModificationEvent(eventData.getEventType());;
-                if (!result && infoLevelWhenEventCannotBeProcessed == SHOW_EXTENDED_INFO){
-                    FhLogger.errorSuppressed("Event {} cannot be processed because control {} is {} and {} is modification event", eventData.getActionName(), sourceFormComponent.getId(), availability, eventData.getEventType());
+                boolean result = EventAvailabilityPolicy.isAllowed(availability,
+                        sourceFormComponent.isModificationEvent(eventData.getEventType()),
+                        enforceAvailability);
+                if (!result) {
+                    SecurityEventLogger.warn(SecurityEventLogger.ACTION_UNAVAILABLE,
+                            "formId=" + form.getId(),
+                            "action=" + eventData.getActionName(),
+                            "eventType=" + eventData.getEventType(),
+                            "availability=" + availability,
+                            "sourceId=" + eventData.getEventSourceId());
                 }
                 return result;
             }
@@ -1721,9 +1738,17 @@ public class UseCaseContainer implements Serializable {
         );
 
         if (hasPermission(newUseCaseContext)) {
-            systemContainerForUseCase.put(newUseCaseContext.getUseCase().getContainerId(), newUseCaseContext);
+            String containerId = newUseCaseContext.getUseCase().getContainerId();
+            systemContainerForUseCase.put(containerId, newUseCaseContext);
             useCaseListeners.forEach(ucl -> ucl.beforeRun(newUseCaseContext.getUseCase(), new Object[0]));
-            newUseCaseContext.getUseCase().start();
+            try {
+                newUseCaseContext.getUseCase().start();
+            } catch (RuntimeException e) {
+                // The context is registered before start(), so a failed start would leave a partially
+                // initialized system use case in the container and break later callbacks.
+                terminateSystemUseCase(containerId);
+                throw e;
+            }
             useCaseListeners.forEach(ucl -> ucl.afterRun(newUseCaseContext.getUseCase(), new Object[0]));
         }
     }
@@ -1777,7 +1802,9 @@ public class UseCaseContainer implements Serializable {
                 }
             }
         } else {
-            throw new IllegalArgumentException(String.format("%s can't be created", useCaseQualifiedClassName));
+            SecurityEventLogger.warn(SecurityEventLogger.UC_NOT_ALLOWED,
+                    "action=" + useCaseQualifiedClassName);
+            throw new FhUseCaseNotAllowedException();
         }
     }
 

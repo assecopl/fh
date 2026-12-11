@@ -6,6 +6,7 @@ import pl.fhframework.core.FhException;
 import pl.fhframework.core.FhExternalServiceException;
 import pl.fhframework.core.FhServiceConnectionException;
 import pl.fhframework.core.FhStaleConversationException;
+import pl.fhframework.core.FhUseCaseNotAllowedException;
 import pl.fhframework.core.i18n.MessageService;
 
 import javax.persistence.OptimisticLockException;
@@ -20,6 +21,7 @@ public class ErrorTranslator {
     private static String STALE_CONVERSATION = "fh.core.stale.conversation";
     private static String CONNECTION_EXCEPTION = "fh.core.connection.exception";
     private static String EXT_SERVICE_EXCEPTION = "fh.core.ext.service.exception";
+    private static String USE_CASE_NOT_ALLOWED = "fh.core.usecase.not.allowed";
 
     @Autowired
     MessageService messageService;
@@ -30,6 +32,9 @@ public class ErrorTranslator {
         }
         if (isStaleConversation(err)) {
             return Optional.of(messageService.getAllBundles().getMessage(STALE_CONVERSATION));
+        }
+        if (isUseCaseNotAllowed(err)) {
+            return Optional.of(messageService.getAllBundles().getMessage(USE_CASE_NOT_ALLOWED));
         }
         if (isServiceConnectionException(err)) {
             return Optional.of(messageService.getAllBundles().getMessage(CONNECTION_EXCEPTION));
@@ -67,6 +72,18 @@ public class ErrorTranslator {
     private boolean isRestClientException(Throwable err) {
         while (err != null) {
             if (err instanceof FhExternalServiceException) {
+                return true;
+            }
+            if (err.getCause() != err) {
+                err = err.getCause();
+            }
+        }
+        return false;
+    }
+
+    private boolean isUseCaseNotAllowed(Throwable err) {
+        while (err != null) {
+            if (err instanceof FhUseCaseNotAllowedException) {
                 return true;
             }
             if (err.getCause() != err) {

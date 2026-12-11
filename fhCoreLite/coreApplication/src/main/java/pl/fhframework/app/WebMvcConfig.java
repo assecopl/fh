@@ -2,6 +2,7 @@ package pl.fhframework.app;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -15,6 +16,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Autowired
     LocaleChangeInterceptor yourInjectedInterceptor;
+
+    @Value("${fh.security.form-login.enabled:true}")
+    private boolean formLoginEnabled;
 
 
     @Override
@@ -39,7 +43,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/").setViewName("index");
-        registry.addViewController("/login").setViewName("login");
+        if (formLoginEnabled) {
+            registry.addViewController("/login").setViewName("login");
+        }
     }
 
     @Override

@@ -1,5 +1,6 @@
 package pl.fhframework.app;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,7 @@ import java.util.Set;
 
 @Configuration
 @EnableWebSecurity
+@Slf4j
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 //    @Value("${fh.web.cors.origins:}")
 //    private List<String> corsOrigins;
@@ -49,6 +51,12 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
     private String authenticateGuestPath;
     @Value("${server.logout.path:logout}")
     private String logoutPath;
+    /** When true, only POST /logout logs the user out (closes CSRF on logout). Default keeps the previous behaviour. */
+    @Value("${fh.security.logout.require-post:false}")
+    private boolean logoutRequirePost;
+    /** When false, the local login form is not configured (an application with an external identity provider). */
+    @Value("${fh.security.form-login.enabled:true}")
+    private boolean formLoginEnabled;
 
     private SecurityProviderInitializer securityProviderInitializer;
 
@@ -67,9 +75,13 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity http) throws Exception {
         http.csrf().disable();
 
-        http.formLogin()
-                .loginPage("/login")
-                .failureUrl("/login?error").permitAll();
+        if (formLoginEnabled) {
+            http.formLogin()
+                    .loginPage("/login")
+                    .failureUrl("/login?error").permitAll();
+        } else {
+            log.info("fh.security.form-login.enabled=false - local login form is not configured");
+        }
 
         http.httpBasic();
         http.cors();
@@ -80,9 +92,12 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
                 .expiredUrl("/login");
 
         http.logout()
-                .logoutRequestMatcher(new AntPathRequestMatcher("/" + logoutPath))
+                .logoutRequestMatcher(logoutRequirePost
+                        ? new AntPathRequestMatcher("/" + logoutPath, "POST")
+                        : new AntPathRequestMatcher("/" + logoutPath))
                 .logoutSuccessUrl("/login?logout").deleteCookies("JSESSIONID")
                 .invalidateHttpSession(true).permitAll();
+        log.info("Logout endpoint /{} accepts {}", logoutPath, logoutRequirePost ? "POST only" : "any HTTP method");
 
 
         ExpressionUrlAuthorizationConfigurer<HttpSecurity>.ExpressionInterceptUrlRegistry urlRegistry = http.authorizeRequests();

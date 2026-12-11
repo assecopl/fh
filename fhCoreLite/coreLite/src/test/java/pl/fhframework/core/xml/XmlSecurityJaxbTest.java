@@ -19,8 +19,8 @@ import static org.junit.Assert.assertNotNull;
  *
  * A non namespace-aware parser reports the qualified name ("ns2:message") as the local name and
  * leaves the namespace URI empty, so JAXB cannot match the document to its annotated model and
- * unmarshalling fails. Message processing relies on prefixed documents (e.g. IEH6AT), so this
- * behaviour must be covered by a test.
+ * unmarshalling fails. Message processing relies on prefixed documents (e.g. a prefixed root
+ * element name), so this behaviour must be covered by a test.
  */
 public class XmlSecurityJaxbTest {
 

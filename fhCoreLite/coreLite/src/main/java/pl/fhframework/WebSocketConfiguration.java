@@ -1,6 +1,7 @@
 package pl.fhframework;
 
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.ServletContextInitializer;
@@ -14,6 +15,9 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistration;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
+import pl.fhframework.core.security.SecurityEventLogger;
+
+import javax.annotation.PostConstruct;
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
 import java.util.List;
@@ -21,6 +25,7 @@ import java.util.List;
 @Configuration
 @EnableWebSocket
 @Lazy
+@Slf4j
 public class WebSocketConfiguration implements WebSocketConfigurer {
     @Value("${fh.web.socket.origins:}")
     private List<String> websocketOrigins;
@@ -33,6 +38,14 @@ public class WebSocketConfiguration implements WebSocketConfigurer {
     @Value("${fh.web.socket.sendTimeLimit:60000}")
     private int sendTimeLimit;
 
+    @PostConstruct
+    void logOrigins() {
+        log.info("WebSocket allowed origins: {}", websocketOrigins);
+        if (websocketOrigins != null && websocketOrigins.contains("*")) {
+            SecurityEventLogger.warn(SecurityEventLogger.WS_ORIGINS_WILDCARD, "property=fh.web.socket.origins");
+        }
+    }
+
     @Autowired
     private ApplicationContext applicationContext;
 
@@ -43,7 +56,7 @@ public class WebSocketConfiguration implements WebSocketConfigurer {
         if (!websocketOrigins.isEmpty()) {
             regWebClient.setAllowedOrigins(websocketOrigins.toArray(new String[0]));
         }
-        regWebClient.addInterceptors(new HttpSessionInterceptor());
+        regWebClient.addInterceptors(new OriginLoggingHandshakeInterceptor(websocketOrigins), new HttpSessionInterceptor());
     }
 
     @Bean

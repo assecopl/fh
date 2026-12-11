@@ -67,6 +67,9 @@ public class MenuUC implements ISystemUseCase, IUseCase18nListener {
 
         // refresh menu structure as it cloud change
         // hide and show form as tree is marked as static - no changes are detected
+        if (form == null) {
+            return;
+        }
         hideForm(form);
         showForm(form);
     }

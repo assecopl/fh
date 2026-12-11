@@ -15,6 +15,7 @@ import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -24,6 +25,8 @@ public class MvcConfig {
 
     @Value("${fh.web.cors.origins:}")
     private List<String> corsOrigins;
+    @Value("${fh.web.cors.origin-patterns:}")
+    private List<String> corsOriginPatterns;
     @Value("${fh.web.cors.methods:}")
     private List<String> corsMethods;
     @Value("${fh.web.cors.headers:}")
@@ -46,21 +49,54 @@ public class MvcConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        log.info("****************** Adding cors origins: {} *********************************", String.join(",", corsOrigins));
-        if (!corsOrigins.isEmpty()) {
-            configuration.setAllowedOrigins(corsOrigins);
-            configuration.setAllowedOriginPatterns(corsOrigins);
-        }
-        if (!corsMethods.isEmpty()) {
-            configuration.setAllowedMethods(corsMethods);
-        }
-        if (!corsHeaders.isEmpty()) {
-            configuration.setAllowedHeaders(corsHeaders);
-        }
-        configuration.setAllowCredentials(corsAllowCredentials);
+        CorsConfiguration configuration = buildCorsConfiguration(
+                corsOrigins, corsOriginPatterns, corsMethods, corsHeaders, corsAllowCredentials);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    /**
+     * Builds the effective CORS configuration. Exactly one of the two origin lists is used, so
+     * {@code allowedOrigins} and {@code allowedOriginPatterns} never collide (Spring rejects
+     * {@code *} combined with {@code allowCredentials=true} on every request otherwise).
+     *
+     * @throws IllegalStateException at startup when {@code allowCredentials} is combined with {@code *}
+     */
+    static CorsConfiguration buildCorsConfiguration(List<String> origins, List<String> originPatterns,
+                                                    List<String> methods, List<String> headers,
+                                                    Boolean allowCredentials) {
+        CorsConfiguration configuration = new CorsConfiguration();
+        List<String> effectiveOrigins = origins == null ? Collections.emptyList() : origins;
+        List<String> effectiveOriginPatterns = originPatterns == null ? Collections.emptyList() : originPatterns;
+
+        if (!effectiveOrigins.isEmpty()) {
+            configuration.setAllowedOrigins(effectiveOrigins);
+        }
+        if (!effectiveOriginPatterns.isEmpty()) {
+            configuration.setAllowedOriginPatterns(effectiveOriginPatterns);
+        }
+        if (methods != null && !methods.isEmpty()) {
+            configuration.setAllowedMethods(methods);
+        }
+        if (headers != null && !headers.isEmpty()) {
+            configuration.setAllowedHeaders(headers);
+        }
+        configuration.setAllowCredentials(allowCredentials);
+
+        if (Boolean.TRUE.equals(allowCredentials)
+                && (containsWildcard(effectiveOrigins) || containsWildcard(effectiveOriginPatterns))) {
+            throw new IllegalStateException("fh.web.cors: allowCredentials=true cannot be combined with '*'"
+                    + " - configure explicit origins in fh.web.cors.origins or fh.web.cors.origin-patterns");
+        }
+
+        log.info("****************** CORS configuration: origins={}, originPatterns={}, allowCredentials={}"
+                        + " *********************************",
+                String.join(",", effectiveOrigins), String.join(",", effectiveOriginPatterns), allowCredentials);
+        return configuration;
+    }
+
+    private static boolean containsWildcard(List<String> origins) {
+        return origins != null && origins.stream().anyMatch(origin -> origin != null && "*".equals(origin.trim()));
     }
 }

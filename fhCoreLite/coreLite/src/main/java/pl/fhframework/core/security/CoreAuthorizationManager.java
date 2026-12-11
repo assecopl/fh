@@ -266,7 +266,13 @@ public class CoreAuthorizationManager implements AuthorizationManager {
             permissions.put(key, result);
             permissions = permissionsCache.putPermissionsForAction(businessRole, permissions);
         }
-        return permissions.get(key);
+        boolean result = permissions.get(key);
+        if (!result) {
+            SecurityEventLogger.warn(SecurityEventLogger.AUTH_DENIED,
+                    "role=" + businessRole.getRoleName(),
+                    "action=" + method.getName());
+        }
+        return result;
     }
 
     protected boolean hasPermission(IBusinessRole businessRole, Class clazz) {
@@ -277,7 +283,13 @@ public class CoreAuthorizationManager implements AuthorizationManager {
             permissions.put(key, result);
             permissions = permissionsCache.putPermissionsForAction(businessRole, permissions);
         }
-        return permissions.get(key);
+        boolean result = permissions.get(key);
+        if (!result) {
+            SecurityEventLogger.warn(SecurityEventLogger.AUTH_DENIED,
+                    "role=" + businessRole.getRoleName(),
+                    "action=" + clazz.getSimpleName());
+        }
+        return result;
     }
 
     protected boolean calculatePermission(IBusinessRole businessRole, Class clazz) {
