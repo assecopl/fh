@@ -29,6 +29,7 @@ import pl.fhframework.ReflectionUtils;
 import pl.fhframework.aspects.snapshots.SnapshotsModelAspect;
 import pl.fhframework.core.*;
 import pl.fhframework.core.dynamic.DynamicClassName;
+import pl.fhframework.core.dynamic.IDynamicClassRepositoryReadiness;
 import pl.fhframework.core.io.FhResource;
 import pl.fhframework.core.logging.FhLogger;
 import pl.fhframework.core.util.FileUtils;
@@ -47,6 +48,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -56,7 +59,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @Scope(ConfigurableBeanFactory.SCOPE_SINGLETON) // must be a singleton
-public class DynamicClassRepository implements ApplicationListener<ContextRefreshedEvent>, IDynamicClassResolver {
+public class DynamicClassRepository implements ApplicationListener<ContextRefreshedEvent>, IDynamicClassResolver, IDynamicClassRepositoryReadiness {
 
     public static final String PRECOMPILED_CLASS_SUFFIX = "_Precompiled";
 
@@ -207,7 +210,9 @@ public class DynamicClassRepository implements ApplicationListener<ContextRefres
 
     private Set<DynamicClassFileDescriptor> alreadyRegisteredFiles = new HashSet<>();
 
-    private boolean started = false;
+    private volatile boolean started = false;
+
+    private final CountDownLatch startedLatch = new CountDownLatch(1);
 
     @Override
     public void onApplicationEvent(ContextRefreshedEvent refreshedEvent) {
@@ -240,9 +245,25 @@ public class DynamicClassRepository implements ApplicationListener<ContextRefres
         }
 
         started = true;
+        startedLatch.countDown();
 
         for (AbstractDynamicClassAreaHandler handler : domainHandlerList) {
             handler.postAllLoad(this);
+        }
+    }
+
+    @Override
+    public boolean isReady() {
+        return started;
+    }
+
+    @Override
+    public boolean awaitReady(long timeout, TimeUnit unit) {
+        try {
+            return startedLatch.await(timeout, unit);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 

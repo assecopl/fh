@@ -8,6 +8,7 @@ import org.hibernate.LazyInitializationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import pl.fhframework.core.dynamic.IDynamicClassRepositoryReadiness;
 import pl.fhframework.configuration.FHConfiguration;
 import pl.fhframework.core.*;
 import pl.fhframework.core.logging.*;
@@ -44,10 +45,13 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 public abstract class FormsHandler {
 
     private static final String FULL_SCREEN_URL = "/fullscreen";
+
+    private static final long DYNAMIC_CLASSES_READY_TIMEOUT_SECONDS = 120;
 
     private static final DateTimeFormatter SERVER_JSON_OUTPUT_FILE_FORMAT = DateTimeFormatter.ofPattern("'$user$_'yyyy-MM-dd_HH_mm_ss_SSS'_server_$command$.json'");
 
@@ -84,6 +88,9 @@ public abstract class FormsHandler {
 
     @Autowired(required = false)
     protected AuthorizationManager authorizationManager;
+
+    @Autowired(required = false)
+    private IDynamicClassRepositoryReadiness dynamicClassRepositoryReadiness;
 
     private Map<String, List<IClientDataHandler>> clientDataHandlerMap = new HashMap<>();
 
@@ -254,6 +261,16 @@ public abstract class FormsHandler {
         }
     }
 
+    private void awaitDynamicClasses() {
+        if (dynamicClassRepositoryReadiness == null || dynamicClassRepositoryReadiness.isReady()) {
+            return;
+        }
+        FhLogger.info("Dynamic classes are still loading, waiting up to {} s", DYNAMIC_CLASSES_READY_TIMEOUT_SECONDS);
+        if (!dynamicClassRepositoryReadiness.awaitReady(DYNAMIC_CLASSES_READY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Dynamic classes are not ready after " + DYNAMIC_CLASSES_READY_TIMEOUT_SECONDS + " s");
+        }
+    }
+
     protected void serviceRequest(String fullPayload, WebSocketContext context) {
         Long moment1 = System.nanoTime();
 
@@ -272,6 +289,7 @@ public abstract class FormsHandler {
             topUseCase = getUserSession(context).getUseCaseContainer().getCurrentUseCaseContext().getUseCase();
         }
         try {
+            awaitDynamicClasses();
             maybeWriteJSON(CLIENT_JSON_OUTPUT_FILE_FORMAT, inMessage.getCommand(), fullPayload);
             context.getRequestContext().setRequestId(requestId);
             serviceRequestImpl(inMessage, requestId, context);
@@ -279,7 +297,12 @@ public abstract class FormsHandler {
             exception = exc;
             Optional<String> translatedError = errorTranslator.translateError(exc);
             if (!translatedError.isPresent()) {
-                translatedError = codeRangeLogger.resolveCodeRangeMessage(exc);
+                try {
+                    translatedError = codeRangeLogger.resolveCodeRangeMessage(exc);
+                } catch (RuntimeException e) {
+                    // The resolver reads compiled sources and may fail on its own; it must not mask the original error.
+                    FhLogger.errorSuppressed(e);
+                }
             }
             if (translatedError.isPresent()) {
                 exc = new FhDescribedException(translatedError.get(), exc);
