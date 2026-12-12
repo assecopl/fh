@@ -18,8 +18,8 @@ public class XmlFormatter {
 
         TransformerFactory transformerFactory = TransformerFactory.newInstance();
         transformerFactory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
-        transformerFactory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        transformerFactory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
+        setAttributeQuietly(transformerFactory, javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        setAttributeQuietly(transformerFactory, javax.xml.XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
         Transformer transformer = transformerFactory.newTransformer();
         transformer.setOutputProperty(OutputKeys.INDENT, "yes");
         transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
@@ -42,10 +42,33 @@ public class XmlFormatter {
         dbf.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         dbf.setXIncludeAware(false);
         dbf.setExpandEntityReferences(false);
-        dbf.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        dbf.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        setAttributeQuietly(dbf, javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        setAttributeQuietly(dbf, javax.xml.XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
         DocumentBuilder db = dbf.newDocumentBuilder();
         InputSource is = new InputSource(new StringReader(in));
         return db.parse(is);
+    }
+
+    /**
+     * Sets a JAXP 1.5 access restriction when the parser supports it. Some Xerces builds shipped
+     * with application servers do not recognise {@code ACCESS_EXTERNAL_*} on
+     * {@code DocumentBuilderFactory} and throw {@link IllegalArgumentException}; the protection
+     * itself comes from {@code FEATURE_SECURE_PROCESSING} and {@code disallow-doctype-decl}, so a
+     * missing attribute is not a gap.
+     */
+    private static void setAttributeQuietly(DocumentBuilderFactory factory, String name, String value) {
+        try {
+            factory.setAttribute(name, value);
+        } catch (IllegalArgumentException ignored) {
+            // parser does not support this JAXP 1.5 attribute
+        }
+    }
+
+    private static void setAttributeQuietly(TransformerFactory factory, String name, String value) {
+        try {
+            factory.setAttribute(name, value);
+        } catch (IllegalArgumentException ignored) {
+            // parser does not support this JAXP 1.5 attribute
+        }
     }
 }
