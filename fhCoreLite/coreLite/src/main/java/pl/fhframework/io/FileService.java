@@ -25,7 +25,14 @@ public final class FileService {
         Pair<String, TemporaryResource> temporaryResource = createNewTemporaryResource(fileName, userSession);
         temporaryResource.getSecond().setContentType(file.getContentType());
         File temporaryFile = temporaryResource.getSecond().getFile();
-        file.transferTo(temporaryFile.toPath());
+        try {
+            file.transferTo(temporaryFile.toPath());
+        } catch (IOException | RuntimeException e) {
+            // A failed transfer must not leave the temporary file behind (MDAS-6151, A10).
+            userSession.getUploadFileIndexes().remove(temporaryResource.getFirst());
+            FileUtils.deleteQuietly(temporaryFile);
+            throw e;
+        }
         FhLogger.info(this.getClass(), "File {} ({} bytes) uploaded as {}", file.getOriginalFilename(), file.getSize(), temporaryFile.toString());
         return temporaryResource.getFirst();
     }
@@ -56,6 +63,9 @@ public final class FileService {
     public void deleteAllTemporaryFiles() throws IOException {
         String tempDir = System.getProperty("java.io.tmpdir");
         final File[] files = new File(tempDir).listFiles(f -> f.isDirectory() && f.getName().startsWith(TEMP_DIR_PREFIX));
+        if (files == null) {
+            return;
+        }
         for (File directory : files) {
             FileUtils.deleteDirectory(directory);
         }

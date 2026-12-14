@@ -159,7 +159,16 @@ public class UseCaseContainer implements Serializable {
      * default to stay backward compatible.
      */
     @Value("${fh.actions.enforceAvailability:false}")
-    private boolean enforceAvailability;
+    private boolean enforceAvailabilityDefault;
+
+    /**
+     * Read on every event so the switch can be turned on a running server (MDAS-6151, F-10); the
+     * value still defaults to the configured property.
+     */
+    private boolean isEnforceAvailability() {
+        return Boolean.parseBoolean(System.getProperty("fh.actions.enforceAvailability",
+                Boolean.toString(enforceAvailabilityDefault)));
+    }
 
     @Getter
     private final FormsContainer formsContainer = new FormsContainer();
@@ -801,7 +810,7 @@ public class UseCaseContainer implements Serializable {
                 AccessibilityEnum availability = ((pl.fhframework.model.forms.Component) sourceFormComponent).getAvailability();
                 boolean result = EventAvailabilityPolicy.isAllowed(availability,
                         sourceFormComponent.isModificationEvent(eventData.getEventType()),
-                        enforceAvailability);
+                        isEnforceAvailability());
                 if (!result) {
                     SecurityEventLogger.warn(SecurityEventLogger.ACTION_UNAVAILABLE,
                             "formId=" + form.getId(),
