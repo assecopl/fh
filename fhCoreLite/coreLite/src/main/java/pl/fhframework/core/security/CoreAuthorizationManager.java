@@ -154,6 +154,7 @@ public class CoreAuthorizationManager implements AuthorizationManager {
                 return true;
             }
         }
+        reportDenied(clazz.getSimpleName(), businessRoles);
         return false;
     }
 
@@ -164,7 +165,20 @@ public class CoreAuthorizationManager implements AuthorizationManager {
                 return true;
             }
         }
+        reportDenied(method.getName(), businessRoles);
         return false;
+    }
+
+    /**
+     * Reports a denial of the aggregated decision. Only a check in which no role grants access is a
+     * denial - reporting it from the per-role loop would log one line for every role that merely
+     * does not grant the permission, even when another role does.
+     */
+    private void reportDenied(String action, Collection<IBusinessRole> businessRoles) {
+        SecurityEventLogger.warn(SecurityEventLogger.AUTH_DENIED,
+                "user=" + SessionManager.getUserLogin(),
+                "action=" + action,
+                "roles=" + businessRoles.size());
     }
 
     @Override
@@ -258,6 +272,10 @@ public class CoreAuthorizationManager implements AuthorizationManager {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * Checks the permission for a single role. A false result is not reported here: the aggregated
+     * decision in {@link #hasPermission(Collection, Method)} reports the denial.
+     */
     protected boolean hasPermission(IBusinessRole businessRole, Method method) {
         Map<String, Boolean> permissions = permissionsCache.getPermissionsForAction(businessRole);
         String key = method.toGenericString();
@@ -266,15 +284,13 @@ public class CoreAuthorizationManager implements AuthorizationManager {
             permissions.put(key, result);
             permissions = permissionsCache.putPermissionsForAction(businessRole, permissions);
         }
-        boolean result = permissions.get(key);
-        if (!result) {
-            SecurityEventLogger.warn(SecurityEventLogger.AUTH_DENIED,
-                    "role=" + businessRole.getRoleName(),
-                    "action=" + method.getName());
-        }
-        return result;
+        return permissions.get(key);
     }
 
+    /**
+     * Checks the permission for a single role. A false result is not reported here: the aggregated
+     * decision in {@link #hasPermission(Collection, Class)} reports the denial.
+     */
     protected boolean hasPermission(IBusinessRole businessRole, Class clazz) {
         Map<String, Boolean> permissions = permissionsCache.getPermissionsForAction(businessRole);
         String key = clazz.getName();
@@ -283,13 +299,7 @@ public class CoreAuthorizationManager implements AuthorizationManager {
             permissions.put(key, result);
             permissions = permissionsCache.putPermissionsForAction(businessRole, permissions);
         }
-        boolean result = permissions.get(key);
-        if (!result) {
-            SecurityEventLogger.warn(SecurityEventLogger.AUTH_DENIED,
-                    "role=" + businessRole.getRoleName(),
-                    "action=" + clazz.getSimpleName());
-        }
-        return result;
+        return permissions.get(key);
     }
 
     protected boolean calculatePermission(IBusinessRole businessRole, Class clazz) {
