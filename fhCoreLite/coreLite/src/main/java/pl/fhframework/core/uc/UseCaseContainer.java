@@ -482,7 +482,8 @@ public class UseCaseContainer implements Serializable {
             if (ucBean.isPresent()) {
                 return ucBean.get();
             } else {
-                throw new FhUseCaseException(localUseCaseClass.getName() + " not recognized as a local use case");
+                FhLogger.error("Use case {} is not recognized as a local use case", localUseCaseClass.getName());
+                throw new FhUseCaseException("Use case not available");
             }
         }
     }
@@ -593,7 +594,8 @@ public class UseCaseContainer implements Serializable {
 
         private void assertParamCount(int expectedCount) {
             if (params.length != expectedCount) {
-                throw new FhUseCaseException(String.format("Cannot run %s with %d params", localUseCaseClass.getName(), params.length));
+                FhLogger.error("Cannot run use case {} with {} params", localUseCaseClass.getName(), params.length);
+                throw new FhUseCaseException("Cannot run the use case with the given parameters");
             }
         }
 
@@ -1815,10 +1817,12 @@ public class UseCaseContainer implements Serializable {
             try {
                 return (ICustomUseCase) constructor.newInstance(useCaseInitializer.createParameters(constructor, params));
             } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                throw new FhUseCaseException(iUseCaseClass.getName() + " initialization error", e);
+                FhLogger.error("Use case {} initialization error", iUseCaseClass.getName(), e);
+                throw new FhUseCaseException("Use case initialization error", e);
             }
         }
-        throw new IllegalArgumentException(String.format("%s can't be created", iUseCaseClass.getName()));
+        FhLogger.error("Use case {} cannot be created", iUseCaseClass.getName());
+        throw new IllegalArgumentException("Use case cannot be created");
     }
 
     protected <C extends IUseCaseOutputCallback, U extends IUseCase<C>> UseCaseContext<C, U> createUseCaseContext(String useCaseQualifiedClassName, Object[] params, C callback) {
@@ -1841,7 +1845,8 @@ public class UseCaseContainer implements Serializable {
             if (cloudUseCaseInfo.isPresent()) {
                 return new CloudUseCaseContext<>(cloudUseCaseInfo.get(), params, callback);
             } else {
-                throw new FhUseCaseException(useCaseQualifiedClassName + " not recognized as a local nor a cloud use case");
+                FhLogger.error("Use case {} not recognized as a local nor a cloud use case", useCaseQualifiedClassName);
+                throw new FhUseCaseException("Use case not available");
             }
         }
     }
@@ -1871,7 +1876,8 @@ public class UseCaseContainer implements Serializable {
                     throw new FhUseCaseException("Cloud server's " + cloudUseCaseInfo.get().getServerName() + " connection is not up.");
                 }
             } else {
-                throw new FhUseCaseException(useCaseQualifiedClassName + " not recognized as a local nor a cloud use case");
+                FhLogger.error("Use case {} not recognized as a local nor a cloud use case", useCaseQualifiedClassName);
+                throw new FhUseCaseException("Use case not available");
             }
         }
     }
@@ -1884,13 +1890,15 @@ public class UseCaseContainer implements Serializable {
         if (localUseCaseInfo.isPresent()) {
             if (knownUseCaseClass == ExternalUseCase.class) {
                 // todo:
-                throw new FhUseCaseException(useCaseQualifiedClassName + " is not recognized as a local but is ICustomUseCase");
+                FhLogger.error("Use case {} is not recognized as a local but is ICustomUseCase", useCaseQualifiedClassName);
+            throw new FhUseCaseException("Use case is not supported");
             } else {
                 return (UseCaseContext<C, U>) new LocalCustomUseCaseContext(usecase);
             }
         } else {
             // todo:
-            throw new FhUseCaseException(useCaseQualifiedClassName + " is not recognized as a local but is ICustomUseCase");
+            FhLogger.error("Use case {} is not recognized as a local but is ICustomUseCase", useCaseQualifiedClassName);
+            throw new FhUseCaseException("Use case is not supported");
         }
     }
 

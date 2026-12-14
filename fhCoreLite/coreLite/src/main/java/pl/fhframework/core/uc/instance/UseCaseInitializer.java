@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import pl.fhframework.ReflectionUtils;
 import pl.fhframework.core.FhException;
 import pl.fhframework.core.FhUseCaseException;
+import pl.fhframework.core.logging.FhLogger;
 import pl.fhframework.core.uc.*;
 import pl.fhframework.core.uc.meta.UseCaseInfo;
 import pl.fhframework.core.uc.meta.UseCaseMetadataRegistry;
@@ -147,15 +148,18 @@ public class UseCaseInitializer {
                 try {
                     return (ICustomUseCase) constructor.newInstance(createParameters(constructor, inputFactory, outputFactory));
                 } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                    throw new FhUseCaseException(iUseCaseClass.getName() + " initialization error", e);
+                    FhLogger.error("Use case {} initialization error", iUseCaseClass.getName(), e);
+                    throw new FhUseCaseException("Use case initialization error", e);
                 }
             }
             else {
-                throw new IllegalArgumentException(String.format("%s can't be created", iUseCaseClass.getName()));
+                FhLogger.error("Use case {} cannot be created", iUseCaseClass.getName());
+                throw new IllegalArgumentException("Use case cannot be created");
             }
         }
         else {
-            throw new IllegalArgumentException(String.format("%s is not ICustomUseCase type", useCaseInfo.getClazz().getName()));
+            FhLogger.error("Use case {} is not ICustomUseCase type", useCaseInfo.getClazz().getName());
+            throw new IllegalArgumentException("Use case is not supported");
         }
     }
 
